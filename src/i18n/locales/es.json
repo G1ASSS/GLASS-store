@@ -1,0 +1,40 @@
+{
+  "common": {
+    "brand": "G1ASS",
+    "tagline": "Donde el Obsidiana se Encuentra con el Cristal",
+    "search": "Buscar",
+    "cart": "Carrito",
+    "wishlist": "Favoritos",
+    "profile": "Perfil",
+    "home": "Inicio",
+    "signIn": "Iniciar Sesión",
+    "signUp": "Registrarse",
+    "loading": "Cargando...",
+    "error": "Algo salió mal",
+    "retry": "Reintentar",
+    "viewAll": "Ver Todo",
+    "addToCart": "Añadir al Carrito",
+    "buyNow": "Comprar Ahora"
+  },
+  "hero": {
+    "overline": "Compras Transfronterizas con IA",
+    "headline1": "Donde Obsidiana",
+    "headline2": "se Encuentra con Cristal",
+    "subheadline": "Descubre productos de lujo de todo el mundo, curados por IA y entregados en tu puerta. Compras transfronterizas premium, reinventadas.",
+    "cta1": "Explorar Colección",
+    "cta2": "Cómo Funciona"
+  },
+  "nav": {
+    "newArrivals": "Novedades",
+    "collections": "Colecciones",
+    "categories": "Categorías",
+    "deals": "Ofertas"
+  },
+  "product": {
+    "addedToCart": "Añadido al carrito",
+    "outOfStock": "Agotado",
+    "freeShipping": "Envío Gratuito",
+    "sale": "OFERTA",
+    "topRated": "Mejor Valorado"
+  }
+}

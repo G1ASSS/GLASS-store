@@ -1,0 +1,40 @@
+{
+  "common": {
+    "brand": "G1ASS",
+    "tagline": "ที่ Obsidian พบ Glass",
+    "search": "ค้นหา",
+    "cart": "ตะกร้า",
+    "wishlist": "รายการที่ชอบ",
+    "profile": "โปรไฟล์",
+    "home": "หน้าแรก",
+    "signIn": "เข้าสู่ระบบ",
+    "signUp": "สมัครสมาชิก",
+    "loading": "กำลังโหลด...",
+    "error": "เกิดข้อผิดพลาด",
+    "retry": "ลองใหม่",
+    "viewAll": "ดูทั้งหมด",
+    "addToCart": "เพิ่มลงตะกร้า",
+    "buyNow": "ซื้อเลย"
+  },
+  "hero": {
+    "overline": "ช้อปปิ้งข้ามพรมแดนด้วย AI",
+    "headline1": "ที่ Obsidian",
+    "headline2": "พบ Glass",
+    "subheadline": "ค้นพบสินค้าระดับพรีเมียมจากทั่วโลก คัดสรรโดย AI และจัดส่งถึงบ้านคุณ",
+    "cta1": "สำรวจคอลเลกชัน",
+    "cta2": "วิธีการทำงาน"
+  },
+  "nav": {
+    "newArrivals": "สินค้ามาใหม่",
+    "collections": "คอลเลกชัน",
+    "categories": "หมวดหมู่",
+    "deals": "โปรโมชัน"
+  },
+  "product": {
+    "addedToCart": "เพิ่มลงตะกร้าแล้ว",
+    "outOfStock": "สินค้าหมด",
+    "freeShipping": "จัดส่งฟรี",
+    "sale": "ลดราคา",
+    "topRated": "ขายดี"
+  }
+}

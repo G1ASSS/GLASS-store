@@ -1,0 +1,40 @@
+{
+  "common": {
+    "brand": "G1ASS",
+    "tagline": "Là où l'Obsidienne Rencontre le Verre",
+    "search": "Rechercher",
+    "cart": "Panier",
+    "wishlist": "Favoris",
+    "profile": "Profil",
+    "home": "Accueil",
+    "signIn": "Se Connecter",
+    "signUp": "S'inscrire",
+    "loading": "Chargement...",
+    "error": "Une erreur est survenue",
+    "retry": "Réessayer",
+    "viewAll": "Voir Tout",
+    "addToCart": "Ajouter au Panier",
+    "buyNow": "Acheter Maintenant"
+  },
+  "hero": {
+    "overline": "Shopping Transfrontalier propulsé par l'IA",
+    "headline1": "Là où l'Obsidienne",
+    "headline2": "Rencontre le Verre",
+    "subheadline": "Découvrez des produits de luxe du monde entier, sélectionnés par l'IA et livrés chez vous. Le shopping transfrontalier premium, réinventé.",
+    "cta1": "Explorer la Collection",
+    "cta2": "Comment ça Marche"
+  },
+  "nav": {
+    "newArrivals": "Nouveautés",
+    "collections": "Collections",
+    "categories": "Catégories",
+    "deals": "Offres"
+  },
+  "product": {
+    "addedToCart": "Ajouté au panier",
+    "outOfStock": "Rupture de Stock",
+    "freeShipping": "Livraison Gratuite",
+    "sale": "PROMO",
+    "topRated": "Mieux Noté"
+  }
+}

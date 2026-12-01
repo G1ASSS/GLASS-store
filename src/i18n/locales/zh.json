@@ -1,0 +1,40 @@
+{
+  "common": {
+    "brand": "G1ASS",
+    "tagline": "黑曜石与玻璃的交汇",
+    "search": "搜索",
+    "cart": "购物车",
+    "wishlist": "收藏夹",
+    "profile": "个人中心",
+    "home": "首页",
+    "signIn": "登录",
+    "signUp": "注册",
+    "loading": "加载中...",
+    "error": "出错了",
+    "retry": "重试",
+    "viewAll": "查看全部",
+    "addToCart": "加入购物车",
+    "buyNow": "立即购买"
+  },
+  "hero": {
+    "overline": "AI驱动跨境购物",
+    "headline1": "黑曜石",
+    "headline2": "与玻璃的交汇",
+    "subheadline": "发现来自世界各地的奢华产品，由AI精选，送货上门。高端跨境购物，全新体验。",
+    "cta1": "探索系列",
+    "cta2": "了解更多"
+  },
+  "nav": {
+    "newArrivals": "新品上架",
+    "collections": "精选系列",
+    "categories": "分类",
+    "deals": "特惠"
+  },
+  "product": {
+    "addedToCart": "已加入购物车",
+    "outOfStock": "缺货",
+    "freeShipping": "免运费",
+    "sale": "特价",
+    "topRated": "好评"
+  }
+}

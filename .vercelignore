@@ -1,0 +1,21 @@
+# Local dependencies & build artifacts
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+
+# Secrets & environment files (never bundle in CLI uploads)
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Version control & OS files
+.git
+.DS_Store
+
+# Local debug scripts
+check-db.ts
+test-mongo*.ts
