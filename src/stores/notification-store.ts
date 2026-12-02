@@ -28,6 +28,7 @@ const initialNotifications: Notification[] = [
     description: "Use code GLASS20 on orders over $100. Ends tonight!",
     timestamp: "1h ago",
     read: false,
+    href: "/deals",
   },
   {
     id: "n3",
@@ -45,6 +46,7 @@ const initialNotifications: Notification[] = [
     description: "Use code WELCOME10 for 10% off your first order.",
     timestamp: "1d ago",
     read: true,
+    href: "/search",
   },
   {
     id: "n5",
@@ -58,11 +60,11 @@ const initialNotifications: Notification[] = [
   {
     id: "n6",
     type: "promo",
-    title: "VIP Members: Exclusive 50% Off",
-    description: "Use code VIP50 on any purchase. This weekend only!",
+    title: "VIP Members: $50 Off",
+    description: "Use code VIP50 on VIP orders over $300. This weekend only!",
     timestamp: "6h ago",
     read: false,
-    href: "/deals",
+    href: "/vip",
   },
   {
     id: "n7",
@@ -109,6 +111,7 @@ interface NotificationState {
   addNotification: (n: Omit<Notification, "id" | "timestamp" | "read">) => void;
   markAsRead: (id: string) => void;
   markAllRead: () => void;
+  removeNotification: (id: string) => void;
   clearAll: () => void;
   getUnreadCount: () => number;
 }
@@ -147,6 +150,11 @@ export const useNotificationStore = create<NotificationState>()(
             ...n,
             read: true,
           })),
+        }),
+
+      removeNotification: (id) =>
+        set({
+          notifications: get().notifications.filter((n) => n.id !== id),
         }),
 
       clearAll: () => set({ notifications: [] }),

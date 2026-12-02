@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 
 interface CountdownTimerProps {
   targetDate: Date;
@@ -13,6 +13,9 @@ interface TimeLeft {
   seconds: number;
 }
 
+const DEFAULT_TIME: TimeLeft = { hours: 5, minutes: 59, seconds: 59 };
+const emptySubscribe = () => () => {};
+
 function getTimeLeft(target: Date): TimeLeft {
   const diff = Math.max(0, target.getTime() - Date.now());
   return {
@@ -23,34 +26,44 @@ function getTimeLeft(target: Date): TimeLeft {
 }
 
 export function CountdownTimer({ targetDate, className }: CountdownTimerProps) {
-  const [time, setTime] = useState<TimeLeft>(getTimeLeft(targetDate));
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const [time, setTime] = useState<TimeLeft>(DEFAULT_TIME);
 
   useEffect(() => {
+    const syncId = setTimeout(() => setTime(getTimeLeft(targetDate)), 0);
     const interval = setInterval(() => {
       setTime(getTimeLeft(targetDate));
     }, 1000);
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(syncId);
+      clearInterval(interval);
+    };
   }, [targetDate]);
 
+  const displayed = mounted ? time : DEFAULT_TIME;
   const pad = (n: number) => n.toString().padStart(2, "0");
 
   return (
     <div className={className}>
       <div className="flex items-center gap-1">
         {[
-          { value: pad(time.hours), label: "HRS" },
-          { value: pad(time.minutes), label: "MIN" },
-          { value: pad(time.seconds), label: "SEC" },
+          { value: pad(displayed.hours), label: "HRS" },
+          { value: pad(displayed.minutes), label: "MIN" },
+          { value: pad(displayed.seconds), label: "SEC" },
         ].map((unit, i) => (
           <div key={unit.label} className="flex items-center gap-1">
             {i > 0 && (
-              <span className="text-xs font-bold text-[#c8a97e]/60">:</span>
+              <span className="text-xs font-black text-[#fa5238]">:</span>
             )}
-            <div className="flex flex-col items-center rounded-lg bg-black/30 px-2 py-1 backdrop-blur-sm">
-              <span className="text-sm font-bold tabular-nums text-white md:text-base">
+            <div className="flex flex-col items-center rounded-md border border-white/10 bg-[#09090b] px-1.5 py-0.5 text-white shadow-sm">
+              <span className="text-xs font-black tabular-nums leading-tight text-white sm:text-sm">
                 {unit.value}
               </span>
-              <span className="text-[7px] font-medium uppercase tracking-wider text-white/50">
+              <span className="text-[7px] font-bold uppercase tracking-wider text-white/65">
                 {unit.label}
               </span>
             </div>

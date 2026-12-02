@@ -41,19 +41,19 @@ const testimonials = [
 
 export function Testimonials() {
   return (
-    <section className="py-16 md:py-24">
-      <div className="mx-auto max-w-7xl px-4 md:px-8">
+    <section className="relative bg-[var(--g1-bg)] py-6 sm:py-10">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 md:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mb-10 text-center"
+          className="mb-6 text-center"
         >
-          <span className="mb-2 block text-[10px] font-medium uppercase tracking-[0.2em] text-[#c8a97e]">
-            Trusted by Thousands
+          <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#fa5238]">
+            Verified Buyer Reviews
           </span>
-          <h2 className="text-2xl font-bold tracking-tight text-[var(--g1-text)] md:text-3xl">
-            What Our Customers Say
+          <h2 className="text-lg font-black uppercase tracking-tight text-[var(--g1-text)] sm:text-2xl">
+            Loved Worldwide · 4.9 ★
           </h2>
         </motion.div>
 
@@ -61,82 +61,84 @@ export function Testimonials() {
           {testimonials.map((t, i) => (
             <motion.div
               key={t.name}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: i * 0.1, duration: 0.5 }}
-              className="group relative rounded-2xl border border-[var(--g1-border)] bg-[var(--g1-card-bg)] p-5 transition-all duration-300 hover:border-[var(--g1-border-hover)]"
+              transition={{ delay: i * 0.08, duration: 0.45 }}
+              className="group relative flex flex-col justify-between rounded-3xl border border-[var(--g1-border)] bg-[var(--g1-surface)]/65 p-5 backdrop-blur-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-[#c8a97e]/40 dark:bg-white/[0.03]"
             >
-              <Quote
-                size={24}
-                className="absolute right-4 top-4 text-[var(--g1-text-ghost)] opacity-30"
-              />
+              <div>
+                <Quote
+                  size={22}
+                  className="absolute right-5 top-5 text-[#c8a97e]/25"
+                />
 
-              {/* Stars */}
-              <div className="mb-3 flex gap-0.5">
-                {Array.from({ length: 5 }).map((_, si) => (
-                  <Star
-                    key={si}
-                    size={12}
-                    className={cn(
-                      si < t.rating
-                        ? "fill-[#c8a97e] text-[#c8a97e]"
-                        : "text-[var(--g1-text-ghost)]"
-                    )}
-                  />
-                ))}
+                {/* Stars */}
+                <div className="mb-3.5 flex gap-0.5">
+                  {Array.from({ length: 5 }).map((_, si) => (
+                    <Star
+                      key={si}
+                      size={12}
+                      className={cn(
+                        si < t.rating
+                          ? "fill-[#c8a97e] text-[#c8a97e]"
+                          : "text-[var(--g1-text-ghost)]"
+                      )}
+                    />
+                  ))}
+                </div>
+
+                {/* Quote body */}
+                <p className="mb-4 text-[13px] leading-relaxed text-[var(--g1-text-secondary)]">
+                  &ldquo;{t.text}&rdquo;
+                </p>
               </div>
 
-              {/* Text */}
-              <p className="mb-4 text-xs leading-relaxed text-[var(--g1-text-subtle)]">
-                &ldquo;{t.text}&rdquo;
-              </p>
+              <div>
+                <p className="mb-4 text-[11px] text-[var(--g1-text-faint)]">
+                  Purchased:{" "}
+                  <span className="font-medium text-[var(--g1-text-subtle)]">
+                    {t.product}
+                  </span>
+                </p>
 
-              {/* Product tag */}
-              <p className="mb-4 text-[10px] text-[var(--g1-text-faint)]">
-                Purchased:{" "}
-                <span className="font-medium text-[var(--g1-text-secondary)]">
-                  {t.product}
-                </span>
-              </p>
-
-              {/* Author */}
-              <div className="flex items-center gap-2.5 border-t border-[var(--g1-border)] pt-4">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#c8a97e]/10 text-[10px] font-bold text-[#c8a97e]">
-                  {t.avatar}
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-[var(--g1-text-secondary)]">
-                    {t.name}
-                  </p>
-                  <p className="text-[10px] text-[var(--g1-text-faint)]">
-                    {t.location}
-                  </p>
+                <div className="flex items-center gap-3 border-t border-[var(--g1-border)] pt-3.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#c8a97e]/30 bg-[#c8a97e]/15 text-[10px] font-bold text-[#966f38] dark:text-[#dfc5a4]">
+                    {t.avatar}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-[var(--g1-text)]">
+                      {t.name}
+                    </p>
+                    <p className="truncate text-[10px] text-[var(--g1-text-faint)]">
+                      {t.location}
+                    </p>
+                  </div>
                 </div>
               </div>
             </motion.div>
           ))}
         </div>
 
-        {/* Social proof stats */}
+        {/* Social proof pill strip */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ delay: 0.3 }}
-          className="mt-10 flex flex-wrap items-center justify-center gap-6 md:gap-10"
+          transition={{ delay: 0.2 }}
+          className="mt-10 grid grid-cols-2 gap-4 rounded-3xl border border-[var(--g1-border)] bg-[var(--g1-surface)]/55 px-6 py-5 backdrop-blur-2xl sm:grid-cols-4 dark:bg-white/[0.02]"
         >
           {[
-            { value: "4.9/5", label: "Average Rating" },
-            { value: "50K+", label: "Happy Customers" },
-            { value: "99.2%", label: "Satisfaction" },
-            { value: "24/7", label: "Support" },
+            { value: "4.9 / 5", label: "Average Client Rating" },
+            { value: "50K+", label: "Orders Delivered" },
+            { value: "99.2%", label: "Satisfaction Score" },
+            { value: "24/7", label: "Personal Concierge" },
           ].map((stat) => (
             <div key={stat.label} className="text-center">
-              <p className="text-lg font-bold text-[#c8a97e] md:text-xl">
+              <p className="font-display text-xl font-semibold text-[#a88a5e] dark:text-[#dfc5a4] md:text-2xl">
                 {stat.value}
               </p>
-              <p className="text-[10px] text-[var(--g1-text-faint)]">
+              <p className="mt-0.5 text-[11px] font-medium text-[var(--g1-text-faint)]">
                 {stat.label}
               </p>
             </div>

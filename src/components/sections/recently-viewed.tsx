@@ -11,9 +11,18 @@ import { useToastStore } from "@/stores/toast-store";
 import { formatPrice } from "@/lib/sample-data";
 import type { Product } from "@/types/product";
 import { getCategoryGradient } from "@/lib/category-gradients";
+import { useSyncExternalStore } from "react";
+
+const emptySubscribe = () => () => {};
 
 export function RecentlyViewed() {
-  const items = useRecentlyViewedStore((s) => s.items);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const rawItems = useRecentlyViewedStore((s) => s.items);
+  const items = mounted ? rawItems : [];
   const clearAll = useRecentlyViewedStore((s) => s.clearAll);
 
   if (items.length === 0) return null;

@@ -4,9 +4,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Search, X, TrendingUp, Clock, ArrowRight, Star } from "lucide-react";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useUIStore } from "@/stores/ui-store";
-import { formatPrice } from "@/lib/sample-data";
+import { formatPrice, sampleProducts } from "@/lib/sample-data";
 import { useRouter } from "next/navigation";
 import { useCatalog } from "@/lib/hooks/use-catalog";
+import { ProductMedia } from "@/components/ui/product-media";
+import Link from "next/link";
 
 const trendingSearches = [
   "AirPods Pro",
@@ -48,12 +50,27 @@ export function SearchOverlay() {
     };
   }, [isOpen, closeOverlay]);
 
-  const { data: searchResults = [] } = useCatalog({
+  const { data: searchResults = [], isError } = useCatalog({
     q: query && query.length >= 2 ? query : undefined,
     limit: 5,
   });
 
-  const liveResults = searchResults;
+  const liveResults =
+    searchResults.length > 0 && !isError
+      ? searchResults
+      : query.trim().length >= 2
+        ? sampleProducts
+            .filter((p) => {
+              const qLower = query.trim().toLowerCase();
+              return (
+                p.title.toLowerCase().includes(qLower) ||
+                p.brand.toLowerCase().includes(qLower) ||
+                p.category.toLowerCase().includes(qLower) ||
+                (p.tags || []).some((tag) => tag.toLowerCase().includes(qLower))
+              );
+            })
+            .slice(0, 5)
+        : [];
 
   const handleSubmit = () => {
     if (query.trim()) {
@@ -126,14 +143,14 @@ export function SearchOverlay() {
                     </p>
                     <div className="space-y-1">
                       {liveResults.map((product) => (
-                        <a
+                        <Link
                            key={product.id}
                            href={`/product/${product.id}`}
                            onClick={closeOverlay}
                            className="group flex items-center gap-4 rounded-xl p-3 transition-colors hover:bg-[var(--g1-glass-bg-hover)]"
                         >
-                           <div className="h-12 w-12 shrink-0 rounded-lg bg-[var(--g1-glass-bg)] flex items-center justify-center border border-[var(--g1-border)] group-hover:border-[#c8a97e]/40 transition-colors">
-                            {/* Placeholder for image icon if needed */}
+                           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-[var(--g1-border)] bg-[var(--g1-glass-bg)] transition-colors group-hover:border-[#c8a97e]/40">
+                             <ProductMedia product={product} compact />
                            </div>
                            <div className="flex-1 min-w-0">
                              <p className="text-sm md:text-base font-medium text-[var(--g1-text)] truncate group-hover:text-[#c8a97e] transition-colors">
@@ -150,7 +167,7 @@ export function SearchOverlay() {
                                <span className="text-[11px] text-[var(--g1-text-faint)]">{product.rating}</span>
                              </div>
                            </div>
-                        </a>
+                        </Link>
                       ))}
                     </div>
                     

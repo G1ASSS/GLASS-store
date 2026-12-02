@@ -6,9 +6,18 @@ import { X, ArrowRight, Scale } from "lucide-react";
 import { useCompareStore } from "@/stores/compare-store";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
+
+const emptySubscribe = () => () => {};
 
 export function CompareTray() {
-  const items = useCompareStore((s) => s.items);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const rawItems = useCompareStore((s) => s.items);
+  const items = mounted ? rawItems : [];
   const removeItem = useCompareStore((s) => s.removeItem);
   const clearAll = useCompareStore((s) => s.clearAll);
   const router = useRouter();

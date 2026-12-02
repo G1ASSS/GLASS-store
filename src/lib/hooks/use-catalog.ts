@@ -58,6 +58,7 @@ export function useCatalog(params: CatalogParams) {
     queryKey: ["catalog", params],
     queryFn: () => fetchCatalog(params),
     enabled: true,
+    retry: false,
   });
 }
 

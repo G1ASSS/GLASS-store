@@ -1,8 +1,9 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Tag, Percent, Gift } from "lucide-react";
+import { X, Tag, Percent, Gift, Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface PromoBannerProps {
   message: string;
@@ -20,12 +21,13 @@ export function PromoBanner({
   dismissible = true,
 }: PromoBannerProps) {
   const [isVisible, setIsVisible] = useState(true);
+  const [copied, setCopied] = useState(false);
 
-  const colors = {
-    info: "from-blue-500/10 to-blue-500/5 border-blue-500/20 text-blue-400",
-    success: "from-green-500/10 to-green-500/5 border-green-500/20 text-green-400",
-    warning: "from-orange-500/10 to-orange-500/5 border-orange-500/20 text-orange-400",
-    promo: "from-[#c8a97e]/10 to-[#c8a97e]/5 border-[#c8a97e]/20 text-[#c8a97e]",
+  const accents = {
+    info: "border-sky-500/25 text-sky-600 dark:text-sky-300",
+    success: "border-emerald-500/25 text-emerald-600 dark:text-emerald-300",
+    warning: "border-amber-500/25 text-amber-600 dark:text-amber-300",
+    promo: "border-[#c8a97e]/30 text-[#966f38] dark:text-[#dfc5a4]",
   };
 
   const icons = {
@@ -38,47 +40,65 @@ export function PromoBanner({
   const Icon = icons[type];
 
   const handleCopy = () => {
-    if (code) {
-      navigator.clipboard.writeText(code);
-    }
+    if (!code) return;
+    navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   return (
     <AnimatePresence>
       {isVisible && (
         <motion.div
-          initial={{ opacity: 0, y: -20 }}
+          initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -20 }}
-          className={`relative overflow-hidden rounded-2xl border bg-gradient-to-r p-4 ${colors[type]}`}
+          exit={{ opacity: 0, y: -12 }}
+          className={cn(
+            "relative overflow-hidden rounded-2xl border px-4 py-3 sm:px-5 sm:py-3.5",
+            "bg-[var(--g1-surface)]/75 backdrop-blur-2xl shadow-sm dark:bg-white/[0.03]",
+            accents[type]
+          )}
         >
-          <div className="flex items-center gap-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]">
-              <Icon size={20} />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#c8a97e]/[0.08] via-transparent to-[#7dd3fc]/[0.06]" />
+
+          <div className="relative flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-current/20 bg-current/10">
+              <Icon size={17} />
             </div>
-            
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium">{message}</p>
+
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-[var(--g1-text)]">
+                {message}
+              </p>
               {discount && (
-                <p className="text-xs opacity-80">{discount}</p>
+                <p className="text-xs text-[var(--g1-text-subtle)]">
+                  {discount}
+                </p>
               )}
             </div>
 
             {code && (
               <button
+                type="button"
                 onClick={handleCopy}
-                className="shrink-0 rounded-lg border border-current/20 bg-white/[0.04] px-4 py-2 text-xs font-bold tracking-wider transition-all hover:bg-white/[0.08]"
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wider transition-all",
+                  "border border-[#c8a97e]/35 bg-[#c8a97e]/15 text-[#966f38] hover:bg-[#c8a97e]/25 dark:text-[#dfc5a4]"
+                )}
               >
-                {code}
+                {copied ? <Check size={13} /> : <Copy size={12} />}
+                {copied ? "COPIED" : code}
               </button>
             )}
 
             {dismissible && (
               <button
+                type="button"
+                aria-label="Dismiss promo banner"
                 onClick={() => setIsVisible(false)}
-                className="shrink-0 rounded-lg p-2 transition-colors hover:bg-white/[0.06]"
+                className="shrink-0 rounded-full p-1.5 text-[var(--g1-icon)] transition-colors hover:bg-[var(--g1-glass-bg-hover)] hover:text-[var(--g1-text)]"
               >
-                <X size={16} />
+                <X size={15} />
               </button>
             )}
           </div>

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ══════════════════════════════════════════════════════════
    G1ASS Store — Design System CSS
@@ -125,7 +126,7 @@ body {
   color: var(--g1-text);
   font-family: var(--font-sans), system-ui, sans-serif;
   min-height: 100dvh;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* ── Selection ── */
@@ -400,12 +401,27 @@ body {
   50% { transform: translateY(-8px); }
 }
 
+@keyframes marquee-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
 .animate-shimmer {
   animation: shimmer 2s infinite;
 }
 
 .animate-float {
   animation: float 4s ease-in-out infinite;
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
 }
 
 /* ── Accessibility ── */
