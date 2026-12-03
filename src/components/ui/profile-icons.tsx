@@ -231,3 +231,19 @@ export function AvatarSolidIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function SparkleAlertIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M11.5 3.2L13.45 8.55L18.8 10.5L13.45 12.45L11.5 17.8L9.55 12.45L4.2 10.5L9.55 8.55L11.5 3.2Z"
+        fill="currentColor"
+      />
+      <path
+        d="M18.5 14.5L19.35 16.65L21.5 17.5L19.35 18.35L18.5 20.5L17.65 18.35L15.5 17.5L17.65 16.65L18.5 14.5Z"
+        fill="currentColor"
+        fillOpacity="0.65"
+      />
+    </svg>
+  );
+}

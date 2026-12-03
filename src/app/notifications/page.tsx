@@ -1,94 +1,117 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Bell,
-  Package,
-  Truck,
   Check,
-  Trash2,
-  Sparkles,
-  BellOff,
   CheckCheck,
-  Copy,
-  X,
   ChevronRight,
-  Flame,
-  Zap,
-  Tag,
+  Copy,
+  RotateCcw,
+  Settings,
+  Trash2,
+  X,
 } from "lucide-react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   useNotificationStore,
   type Notification,
 } from "@/stores/notification-store";
 import { useToastStore } from "@/stores/toast-store";
 import { AVAILABLE_PROMOS } from "@/lib/promos";
-import { sampleProducts } from "@/lib/sample-data";
 import { Header } from "@/components/navigation/header";
 import { Footer } from "@/components/sections/footer";
 import { MobileBottomNav } from "@/components/navigation/mobile-bottom-nav";
-import { ProductCard } from "@/components/ui/product-card";
+import {
+  NotifDeliveredIcon,
+  NotifDeliveryIcon,
+  NotifGiftIcon,
+  NotifOrderBoxIcon,
+  NotifPromoIcon,
+  NotifRefundIcon,
+  NotifSystemIcon,
+  NotifVipIcon,
+} from "@/components/ui/notification-icons";
 import { cn } from "@/lib/utils";
-import { useMemo, useState, useSyncExternalStore } from "react";
 
 type FilterType = "all" | Notification["type"];
 
-const CHANNEL_ICONS: Array<{
-  key: Notification["type"];
-  label: string;
-  icon: typeof Bell;
-  gradient: string;
-}> = [
-  {
-    key: "delivery",
-    label: "Logistics",
-    icon: Truck,
-    gradient: "from-emerald-500 to-teal-600 text-white shadow-emerald-500/25",
-  },
-  {
-    key: "order",
-    label: "Orders",
-    icon: Package,
-    gradient: "from-[#c8a97e] to-[#9a7340] text-[#09090b] shadow-[#c8a97e]/30",
-  },
-  {
-    key: "promo",
-    label: "Promos",
-    icon: Flame,
-    gradient: "from-[#fa5238] to-[#f97316] text-white shadow-[#fa5238]/30",
-  },
-  {
-    key: "system",
-    label: "Updates",
-    icon: Sparkles,
-    gradient: "from-sky-500 to-indigo-600 text-white shadow-sky-500/25",
-  },
+const FILTER_TABS: Array<{ key: FilterType; label: string }> = [
+  { key: "all", label: "All" },
+  { key: "delivery", label: "Delivery" },
+  { key: "order", label: "Orders" },
+  { key: "promo", label: "Offers" },
+  { key: "system", label: "Updates" },
 ];
 
-const PROMO_BANNER_IMAGES: Record<string, string> = {
-  n2: "/images/products/obsidian-headphones.jpg",
-  n6: "/images/products/ceramic-watch.jpg",
-  n10: "/images/products/midnight-tote.jpg",
-  default: "/images/products/noir-parfum.jpg",
-};
+const DELIVERY_STEPS = ["Confirmed", "Packed", "On the way", "Delivered"];
 
-const ORDER_THUMB_IMAGES: Record<string, string> = {
-  n1: "/images/products/crystal-smartwatch.jpg",
-  n3: "/images/products/obsidian-headphones.jpg",
-  n5: "/images/products/midnight-tote.jpg",
-  n7: "/images/products/noir-parfum.jpg",
-  n8: "/images/products/ceramic-watch.jpg",
-  default: "/luxury_hero_bg.png",
+const LIQUID_SPRING = {
+  type: "spring" as const,
+  stiffness: 440,
+  damping: 30,
+  mass: 0.72,
 };
 
 const emptySubscribe = () => () => {};
+
+function parseRelativeMinutes(ts: string): number {
+  const normalized = ts.trim().toLowerCase();
+  if (normalized === "just now") return 0;
+  const match = normalized.match(/^(\d+)\s*(m|h|d)\s*ago$/);
+  if (!match) return 99999;
+  const value = Number(match[1]);
+  const unit = match[2];
+  if (unit === "m") return value;
+  if (unit === "h") return value * 60;
+  return value * 1440;
+}
 
 function extractPromoCode(text: string): string | null {
   const upper = text.toUpperCase();
   const found = AVAILABLE_PROMOS.find((promo) => upper.includes(promo.code));
   return found?.code ?? null;
+}
+
+function NotificationAppIcon({
+  item,
+  className = "h-11 w-11",
+}: {
+  item: Notification;
+  className?: string;
+}) {
+  const titleLower = item.title.toLowerCase();
+
+  if (titleLower.includes("delivered")) {
+    return <NotifDeliveredIcon className={className} />;
+  }
+  if (item.type === "delivery") {
+    return <NotifDeliveryIcon className={className} />;
+  }
+  if (titleLower.includes("refund")) {
+    return <NotifRefundIcon className={className} />;
+  }
+  if (item.type === "order") {
+    return <NotifOrderBoxIcon className={className} />;
+  }
+  if (titleLower.includes("vip")) {
+    return <NotifVipIcon className={className} />;
+  }
+  if (item.type === "promo") {
+    return <NotifPromoIcon className={className} />;
+  }
+  if (titleLower.includes("welcome")) {
+    return <NotifGiftIcon className={className} />;
+  }
+  return <NotifSystemIcon className={className} />;
+}
+
+function getActionLabel(item: Notification): string {
+  if (item.type === "delivery") return "Track order";
+  if (item.type === "order") return "View order";
+  if (item.type === "promo") return "Shop offer";
+  if (item.href === "/compare") return "Compare items";
+  return "Explore";
 }
 
 export default function NotificationsPage() {
@@ -102,6 +125,7 @@ export default function NotificationsPage() {
   const markAllRead = useNotificationStore((s) => s.markAllRead);
   const removeNotification = useNotificationStore((s) => s.removeNotification);
   const clearAll = useNotificationStore((s) => s.clearAll);
+  const restoreDefaults = useNotificationStore((s) => s.restoreDefaults);
   const addToast = useToastStore((s) => s.addToast);
 
   const [filter, setFilter] = useState<FilterType>("all");
@@ -118,276 +142,289 @@ export default function NotificationsPage() {
     [notifications]
   );
 
-  const filtered = useMemo(() => {
-    return notifications.filter((item) => {
-      if (filter !== "all" && item.type !== filter) return false;
-      if (unreadOnly && item.read) return false;
-      return true;
-    });
+  const unreadByType = useMemo(() => {
+    const counts: Record<FilterType, number> = {
+      all: unreadCount,
+      delivery: 0,
+      order: 0,
+      promo: 0,
+      system: 0,
+    };
+    for (const n of notifications) {
+      if (!n.read) counts[n.type] += 1;
+    }
+    return counts;
+  }, [notifications, unreadCount]);
+
+  const filteredSorted = useMemo(() => {
+    return notifications
+      .filter((item) => {
+        if (filter !== "all" && item.type !== filter) return false;
+        if (unreadOnly && item.read) return false;
+        return true;
+      })
+      .sort(
+        (a, b) =>
+          parseRelativeMinutes(a.timestamp) - parseRelativeMinutes(b.timestamp)
+      );
   }, [notifications, filter, unreadOnly]);
 
-  const promoHighlights = useMemo(
-    () =>
-      sampleProducts
-        .filter((p) => p.images && p.images.length > 0)
-        .slice(0, 4),
-    []
-  );
+  const groups = useMemo(() => {
+    const today = filteredSorted.filter(
+      (n) => parseRelativeMinutes(n.timestamp) < 1440
+    );
+    const earlier = filteredSorted.filter(
+      (n) => parseRelativeMinutes(n.timestamp) >= 1440
+    );
+    const list: Array<{ label: string; items: Notification[] }> = [];
+    if (today.length > 0) list.push({ label: "Today", items: today });
+    if (earlier.length > 0) list.push({ label: "Earlier", items: earlier });
+    return list;
+  }, [filteredSorted]);
 
-  const handleCopyCode = (
-    e: React.MouseEvent,
-    id: string,
-    code: string
-  ) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleCopyCode = (id: string, code: string) => {
     navigator.clipboard?.writeText(code);
     markAsRead(id);
     setCopiedId(id);
     addToast({
       type: "success",
-      title: `Coupon ${code} collected!`,
-      description: "Apply at checkout for instant savings.",
+      title: `Code ${code} copied`,
+      description: "Apply at checkout to claim savings.",
     });
-    setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
+    setTimeout(() => {
+      setCopiedId((prev) => (prev === id ? null : prev));
+    }, 1800);
   };
 
   return (
     <>
       <Header />
-      <main className="min-h-screen bg-[var(--g1-bg)] pt-16">
-        {/* Sticky Top SHEIN Pro Bar */}
-        <div className="border-b border-[var(--g1-border)] bg-[var(--g1-surface)] shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
-          <div className="mx-auto max-w-5xl px-3 pb-4 pt-4 sm:px-6 md:px-8">
-            {/* Title + Actions */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-black uppercase tracking-tight text-[var(--g1-text)] sm:text-2xl">
-                  Messages
-                </h1>
-                {unreadCount > 0 && (
-                  <span className="rounded-full bg-[#fa5238] px-2 py-0.5 text-[10px] font-black text-white">
-                    {unreadCount} NEW
-                  </span>
-                )}
-              </div>
+      <main
+        id="main-content"
+        className="relative min-h-screen bg-[var(--g1-bg)] pb-28 pt-16 md:pb-14"
+      >
+        {/* Ambient Chromatic Depth Orbs for Authentic Liquid Glass Refraction */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+        >
+          <div className="absolute -left-24 top-14 h-80 w-80 rounded-full bg-[#c8a97e]/22 blur-[100px] dark:bg-[#c8a97e]/14" />
+          <div className="absolute -right-24 top-28 h-80 w-80 rounded-full bg-sky-300/24 blur-[110px] dark:bg-[#7dd3fc]/12" />
+          <div className="absolute bottom-24 left-1/3 h-72 w-72 rounded-full bg-rose-300/16 blur-[110px] dark:bg-[#fa5238]/10" />
+        </div>
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setUnreadOnly((v) => !v)}
-                  className={cn(
-                    "rounded-full border px-3 py-1 text-[11px] font-bold transition-all",
-                    unreadOnly
-                      ? "border-[#fa5238] bg-[#fa5238]/12 text-[#fa5238]"
-                      : "border-[var(--g1-border)] bg-[var(--g1-bg)] text-[var(--g1-text-secondary)]"
-                  )}
-                >
-                  Unread
-                </button>
-
-                {unreadCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={markAllRead}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#09090b] px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#fa5238] dark:bg-white dark:text-[#09090b] dark:hover:bg-[#dfc5a4]"
-                  >
-                    <CheckCheck size={12} />
-                    <span className="hidden xs:inline">Read All</span>
-                  </button>
-                )}
-
-                {notifications.length > 0 && (
-                  <button
-                    type="button"
-                    aria-label="Clear all alerts"
-                    onClick={clearAll}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--g1-border)] text-[var(--g1-text-subtle)] transition-colors hover:border-red-500/40 hover:text-red-500"
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                )}
-              </div>
+        {/* Clean Title Header + Mobile-Only Utility Controls (scroll away smoothly on scroll) */}
+        <div className="relative z-10 mx-auto max-w-3xl px-3.5 pb-1.5 pt-4 sm:px-6">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-[var(--g1-text)] sm:text-[28px]">
+                Notifications
+              </h1>
+              <p className="mt-0.5 text-xs font-medium text-[var(--g1-text-muted)]">
+                {unreadCount > 0
+                  ? `${unreadCount} unread update${unreadCount === 1 ? "" : "s"}`
+                  : "You're all caught up"}
+              </p>
             </div>
 
-            {/* 4 Vibrant SHEIN App-Style Channel Icons */}
-            <div className="mt-4 grid grid-cols-4 gap-2 sm:gap-4">
-              {CHANNEL_ICONS.map((channel) => {
-                const Icon = channel.icon;
-                const badgeCount = notifications.filter(
-                  (n) => n.type === channel.key && !n.read
-                ).length;
-                const isSelected = filter === channel.key;
+            <div className="flex items-center gap-2">
+              <Link
+                href="/settings?section=notifications"
+                aria-label="Notification preferences"
+                className="ios-liquid-glass flex h-9 w-9 items-center justify-center rounded-full text-[var(--g1-text)] transition-transform active:scale-95"
+              >
+                <span className="relative z-10 flex items-center justify-center">
+                  <Settings size={15} />
+                </span>
+              </Link>
 
-                return (
-                  <button
-                    key={channel.key}
-                    type="button"
-                    onClick={() =>
-                      setFilter((prev) =>
-                        prev === channel.key ? "all" : channel.key
-                      )
-                    }
-                    className="group flex flex-col items-center gap-1.5"
-                  >
-                    <div className="relative">
-                      <div
+              {notifications.length > 0 && (
+                <button
+                  type="button"
+                  aria-label="Clear all notifications"
+                  onClick={() => {
+                    clearAll();
+                    addToast({ type: "info", title: "Notifications cleared" });
+                  }}
+                  className="ios-liquid-glass flex h-9 w-9 items-center justify-center rounded-full text-[var(--g1-text-secondary)] transition-transform hover:text-red-500 active:scale-95"
+                >
+                  <span className="relative z-10 flex items-center justify-center">
+                    <Trash2 size={14} />
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <NotificationUtilityBar
+            unreadOnly={unreadOnly}
+            unreadCount={unreadCount}
+            onToggleUnread={() => setUnreadOnly((v) => !v)}
+            onMarkAllRead={() => {
+              markAllRead();
+              addToast({
+                type: "info",
+                title: "All notifications marked read",
+              });
+            }}
+            className="mt-3 flex items-center justify-between gap-2 sm:hidden"
+          />
+        </div>
+
+        {/* Sticky Floating iOS 26 Liquid Glass Controls */}
+        <div className="sticky top-16 z-30 pointer-events-none">
+          <div className="pb-2.5 pt-2">
+            <div className="pointer-events-auto mx-auto max-w-3xl px-3.5 sm:px-6">
+              <div className="flex items-center gap-2.5">
+                {/* Floating Liquid Glass 5-Tab Segmented Capsule */}
+                <div className="ios-liquid-glass grid w-full grid-cols-5 gap-0.5 rounded-full p-[4px] sm:flex-1 sm:gap-1">
+                  {FILTER_TABS.map((tab) => {
+                    const isSelected = filter === tab.key;
+                    const count = unreadByType[tab.key];
+
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => setFilter(tab.key)}
                         className={cn(
-                          "flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br shadow-md transition-all duration-200 sm:h-14 sm:w-14",
-                          channel.gradient,
+                          "relative inline-flex min-w-0 items-center justify-center gap-1 rounded-full px-1 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-colors sm:px-2.5 sm:py-1.5 sm:text-xs",
                           isSelected
-                            ? "scale-105 ring-2 ring-[var(--g1-text)] ring-offset-2 ring-offset-[var(--g1-surface)]"
-                            : "opacity-90 group-hover:scale-105 group-hover:opacity-100"
+                            ? "text-white"
+                            : "text-[var(--g1-text-secondary)] hover:text-[var(--g1-text)]"
                         )}
                       >
-                        <Icon size={21} strokeWidth={2.1} />
-                      </div>
-
-                      {badgeCount > 0 && (
-                        <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[var(--g1-surface)] bg-[#fa5238] px-1 text-[9px] font-black text-white shadow">
-                          {badgeCount}
+                        {isSelected && (
+                          <motion.span
+                            layoutId="notif-liquid-pill"
+                            transition={LIQUID_SPRING}
+                            aria-hidden="true"
+                            className="ios-liquid-tab-active pointer-events-none absolute inset-0 z-[2] rounded-full"
+                          />
+                        )}
+                        <span className="relative z-10 truncate">
+                          {tab.label}
                         </span>
-                      )}
-                    </div>
+                        {count > 0 && (
+                          <span
+                            className={cn(
+                              "relative z-10 shrink-0 rounded-full px-1 py-[1px] text-[9.5px] font-bold leading-none sm:px-1.5 sm:text-[10px]",
+                              isSelected
+                                ? "bg-white/22 text-white"
+                                : "bg-black/[0.08] text-[var(--g1-text)] dark:bg-white/14 dark:text-white/90"
+                            )}
+                          >
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
 
-                    <span
-                      className={cn(
-                        "text-[11px] font-bold transition-colors",
-                        isSelected
-                          ? "text-[#fa5238]"
-                          : "text-[var(--g1-text)]"
-                      )}
-                    >
-                      {channel.label}
-                    </span>
-
-                    {isSelected && (
-                      <span className="h-1 w-4 rounded-full bg-[#fa5238]" />
-                    )}
-                  </button>
-                );
-              })}
+                <NotificationUtilityBar
+                  unreadOnly={unreadOnly}
+                  unreadCount={unreadCount}
+                  onToggleUnread={() => setUnreadOnly((v) => !v)}
+                  onMarkAllRead={() => {
+                    markAllRead();
+                    addToast({
+                      type: "info",
+                      title: "All notifications marked read",
+                    });
+                  }}
+                  className="hidden sm:flex sm:items-center sm:justify-end sm:gap-2"
+                />
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="mx-auto max-w-5xl space-y-6 px-3 py-5 sm:px-6 md:px-8">
-          {/* Active Filter Status Chip */}
-          {(filter !== "all" || unreadOnly) && (
-            <div className="flex items-center justify-between rounded-xl border border-[var(--g1-border)] bg-[var(--g1-surface)] px-3.5 py-2 text-xs">
-              <span className="font-semibold text-[var(--g1-text-secondary)]">
-                Showing{" "}
-                <span className="font-black text-[var(--g1-text)]">
-                  {filtered.length}
-                </span>{" "}
-                {filter !== "all" ? `${filter} ` : ""}
-                {unreadOnly ? "unread " : ""}
-                messages
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setFilter("all");
-                  setUnreadOnly(false);
-                }}
-                className="font-bold text-[#fa5238] hover:underline"
-              >
-                Show All
-              </button>
-            </div>
-          )}
-
-          {/* Visual Messages & Deals Feed */}
-          {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--g1-border)] bg-[var(--g1-surface)] px-6 py-14 text-center">
-              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--g1-badge-bg)]">
-                <BellOff size={24} className="text-[var(--g1-text-subtle)]" />
+        {/* Liquid Glass Notification Feed */}
+        <div className="relative z-10 mx-auto max-w-3xl px-3.5 pt-2 sm:px-6">
+          {filteredSorted.length === 0 ? (
+            <div className="ios-liquid-card flex flex-col items-center justify-center rounded-[26px] px-6 py-14 text-center">
+              <div className="relative z-10 flex flex-col items-center">
+                <NotifSystemIcon className="mb-3.5 h-12 w-12 drop-shadow-sm" />
+                <h2 className="text-base font-bold text-[var(--g1-text)]">
+                  {notifications.length > 0
+                    ? "No matching notifications"
+                    : "No notifications yet"}
+                </h2>
+                <p className="mt-1 max-w-xs text-xs leading-relaxed text-[var(--g1-text-muted)]">
+                  {notifications.length > 0
+                    ? "Try switching category tabs or turning off the unread filter."
+                    : "Order updates, live delivery tracking, and exclusive offers will show up here."}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                  {notifications.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilter("all");
+                        setUnreadOnly(false);
+                      }}
+                      className="ios-liquid-glass rounded-full px-4 py-2 text-xs font-semibold text-[var(--g1-text)] transition-transform active:scale-95"
+                    >
+                      <span className="relative z-10">Show all updates</span>
+                    </button>
+                  ) : (
+                    <>
+                      <Link
+                        href="/deals"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#09090b] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-90 dark:bg-white dark:text-[#09090b]"
+                      >
+                        Browse deals
+                        <ChevronRight size={13} />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          restoreDefaults();
+                          addToast({
+                            type: "success",
+                            title: "Sample alerts restored",
+                          });
+                        }}
+                        className="ios-liquid-glass inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold text-[var(--g1-text)] transition-transform active:scale-95"
+                      >
+                        <span className="relative z-10 inline-flex items-center gap-1.5">
+                          <RotateCcw size={12} />
+                          Restore alerts
+                        </span>
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
-              <h2 className="text-base font-extrabold text-[var(--g1-text)]">
-                No messages here right now
-              </h2>
-              <p className="mt-1 max-w-xs text-xs text-[var(--g1-text-subtle)]">
-                Explore today&apos;s Flash Deals and new arrivals below.
-              </p>
-              <Link
-                href="/deals"
-                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#fa5238] px-5 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow"
-              >
-                <Zap size={13} className="fill-current" />
-                Go to Flash Sale
-              </Link>
             </div>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              <AnimatePresence mode="popLayout">
-                {filtered.map((item) => {
-                  const promoCode = extractPromoCode(
-                    `${item.title} ${item.description}`
-                  );
+            <div className="space-y-6">
+              {groups.map((group) => (
+                <section key={group.label}>
+                  <h2 className="mb-2.5 px-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--g1-text-muted)]">
+                    {group.label}
+                  </h2>
 
-                  if (item.type === "promo") {
-                    const bannerImg =
-                      PROMO_BANNER_IMAGES[item.id] ?? PROMO_BANNER_IMAGES.default;
-                    return (
-                      <PromoVisualCard
-                        key={item.id}
-                        item={item}
-                        bannerImage={bannerImg}
-                        promoCode={promoCode}
-                        copied={copiedId === item.id}
-                        onRead={() => markAsRead(item.id)}
-                        onDismiss={() => removeNotification(item.id)}
-                        onCopyCode={handleCopyCode}
-                      />
-                    );
-                  }
-
-                  const thumbImg =
-                    ORDER_THUMB_IMAGES[item.id] ?? ORDER_THUMB_IMAGES.default;
-                  return (
-                    <OrderActivityCard
-                      key={item.id}
-                      item={item}
-                      thumbImage={thumbImg}
-                      promoCode={promoCode}
-                      copied={copiedId === item.id}
-                      onRead={() => markAsRead(item.id)}
-                      onDismiss={() => removeNotification(item.id)}
-                      onCopyCode={handleCopyCode}
-                    />
-                  );
-                })}
-              </AnimatePresence>
-            </div>
-          )}
-
-          {/* Shoppable Hot Picks Strip (Classic SHEIN Messages Bottom Feed) */}
-          <section className="pt-2">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <Flame size={16} className="fill-[#fa5238] text-[#fa5238]" />
-                <h2 className="text-sm font-black uppercase tracking-tight text-[var(--g1-text)] sm:text-base">
-                  Deals You Might Have Missed
-                </h2>
-              </div>
-              <Link
-                href="/deals"
-                className="inline-flex items-center gap-0.5 text-xs font-bold text-[#fa5238] hover:underline"
-              >
-                More Deals
-                <ChevronRight size={13} />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3.5">
-              {promoHighlights.map((product, i) => (
-                <ProductCard key={product.id} product={product} index={i} />
+                  <div className="space-y-3">
+                    <AnimatePresence initial={false}>
+                      {group.items.map((item) => (
+                        <LiquidNotificationCard
+                          key={item.id}
+                          item={item}
+                          copied={copiedId === item.id}
+                          onRead={() => markAsRead(item.id)}
+                          onDismiss={() => removeNotification(item.id)}
+                          onCopyCode={(code) => handleCopyCode(item.id, code)}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                </section>
               ))}
             </div>
-          </section>
+          )}
         </div>
-
-        <div className="h-24 md:hidden" />
       </main>
       <Footer />
       <MobileBottomNav />
@@ -395,277 +432,223 @@ export default function NotificationsPage() {
   );
 }
 
-function PromoVisualCard({
+function LiquidNotificationCard({
   item,
-  bannerImage,
-  promoCode,
   copied,
   onRead,
   onDismiss,
   onCopyCode,
 }: {
   item: Notification;
-  bannerImage: string;
-  promoCode: string | null;
   copied: boolean;
   onRead: () => void;
   onDismiss: () => void;
-  onCopyCode: (e: React.MouseEvent, id: string, code: string) => void;
+  onCopyCode: (code: string) => void;
 }) {
+  const promoCode = extractPromoCode(`${item.title} ${item.description}`);
+  const isOutForDelivery =
+    item.type === "delivery" &&
+    item.title.toLowerCase().includes("out for delivery");
+
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96 }}
+      exit={{ opacity: 0, scale: 0.97 }}
       className={cn(
-        "group relative overflow-hidden rounded-2xl border bg-[var(--g1-surface)] shadow-sm transition-all",
-        !item.read
-          ? "border-[#fa5238]/35 ring-1 ring-[#fa5238]/15"
-          : "border-[var(--g1-border)]"
+        "ios-liquid-card group rounded-[24px] p-4 transition-transform duration-200 hover:-translate-y-0.5 sm:p-[18px]",
+        !item.read &&
+          "ring-1 ring-[#c8a97e]/35 shadow-[0_12px_32px_-8px_rgba(200,169,126,0.22)]"
       )}
     >
-      <Link
-        href={item.href ?? "/deals"}
-        onClick={onRead}
-        className="block"
-      >
-        {/* Top Visual Deal Banner */}
-        <div className="relative h-32 w-full overflow-hidden bg-black sm:h-36">
-          <Image
-            src={bannerImage}
-            alt={item.title}
-            fill
-            sizes="(max-width: 768px) 100vw, 45vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+      <div className="relative z-10 flex items-start gap-3.5">
+        {/* Real Multi-Layer Glossy App Icon */}
+        <Link
+          href={item.href ?? "/notifications"}
+          onClick={onRead}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="shrink-0 pt-0.5 transition-transform duration-200 group-hover:scale-[1.04]"
+        >
+          <NotificationAppIcon
+            item={item}
+            className="h-11 w-11 rounded-[13px] shadow-[0_6px_16px_-4px_rgba(0,0,0,0.22)]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/15" />
+        </Link>
 
-          <div className="absolute left-3 right-3 top-2.5 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#fa5238] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow">
-              <Zap size={10} className="fill-current" />
-              Flash Promo
-            </span>
-
-            <div className="flex items-center gap-1.5">
+        {/* Content Area */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <Link
+              href={item.href ?? "/notifications"}
+              onClick={onRead}
+              className="flex min-w-0 items-center gap-2 focus:outline-none"
+            >
+              <h3 className="text-[15px] font-semibold leading-snug text-[var(--g1-text)] group-hover:text-[#966f38] dark:group-hover:text-[#dfc5a4]">
+                {item.title}
+              </h3>
               {!item.read && (
-                <span className="h-2 w-2 rounded-full bg-[#fa5238] ring-2 ring-black/60" />
+                <span
+                  aria-label="Unread"
+                  className="h-2 w-2 shrink-0 rounded-full bg-[#fa5238] shadow-[0_0_8px_rgba(250,82,56,0.65)]"
+                />
               )}
+            </Link>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="text-[11px] font-medium text-[var(--g1-text-muted)]">
+                {item.timestamp}
+              </span>
               <button
                 type="button"
                 aria-label={`Dismiss ${item.title}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onDismiss();
-                }}
-                className="flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white/80 hover:bg-black hover:text-white"
+                onClick={onDismiss}
+                className="flex h-6 w-6 items-center justify-center rounded-full text-[var(--g1-text-muted)] transition-colors hover:bg-black/[0.06] hover:text-[var(--g1-text)] dark:hover:bg-white/10"
               >
-                <X size={12} />
+                <X size={13} />
               </button>
             </div>
           </div>
 
-          <div className="absolute inset-x-3.5 bottom-2.5">
-            <h3 className="text-base font-black leading-tight text-white">
-              {item.title}
-            </h3>
-            <p className="mt-0.5 line-clamp-1 text-xs text-white/80">
-              {item.description}
-            </p>
-          </div>
-        </div>
-      </Link>
-
-      {/* Bottom Voucher Strip */}
-      <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#fa5238]/[0.06] to-[#c8a97e]/[0.06] px-3.5 py-2.5">
-        <div className="flex items-center gap-2 text-[11px] font-semibold text-[var(--g1-text-subtle)]">
-          <Tag size={12} className="text-[#fa5238]" />
-          <span>{item.timestamp}</span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {promoCode && (
-            <button
-              type="button"
-              onClick={(e) => onCopyCode(e, item.id, promoCode)}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-wider transition-all",
-                copied
-                  ? "bg-emerald-600 text-white"
-                  : "bg-[#09090b] text-white hover:bg-[#fa5238] dark:bg-[#c8a97e] dark:text-[#09090b]"
-              )}
-            >
-              {copied ? <Check size={10} /> : <Copy size={10} />}
-              {copied ? "Saved" : `Code: ${promoCode}`}
-            </button>
-          )}
           <Link
-            href={item.href ?? "/deals"}
+            href={item.href ?? "/notifications"}
             onClick={onRead}
-            className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-[#fa5238] hover:underline"
+            className="mt-1 block text-[13px] leading-relaxed text-[var(--g1-text-secondary)]"
           >
-            Shop
-            <ChevronRight size={13} />
+            {item.description}
           </Link>
+
+          {/* Frosted Recessed Courier Progress Strip */}
+          {isOutForDelivery && (
+            <div className="mt-3 rounded-2xl border border-white/55 bg-black/[0.035] p-2.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.6)] dark:border-white/10 dark:bg-white/[0.06] dark:shadow-none">
+              <div className="grid grid-cols-4 gap-1.5">
+                {DELIVERY_STEPS.map((step, idx) => {
+                  const done = idx <= 2;
+                  const active = idx === 2;
+                  return (
+                    <div key={step} className="space-y-1">
+                      <div
+                        className={cn(
+                          "h-1.5 rounded-full",
+                          active
+                            ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
+                            : done
+                              ? "bg-emerald-500/55"
+                              : "bg-black/10 dark:bg-white/15"
+                        )}
+                      />
+                      <p
+                        className={cn(
+                          "truncate text-[10px] font-medium",
+                          active
+                            ? "font-semibold text-emerald-600 dark:text-emerald-400"
+                            : "text-[var(--g1-text-muted)]"
+                        )}
+                      >
+                        {step}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Liquid Action Row */}
+          {(promoCode || item.href) && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              {promoCode && (
+                <button
+                  type="button"
+                  onClick={() => onCopyCode(promoCode)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold backdrop-blur-md transition-all active:scale-95",
+                    copied
+                      ? "border-emerald-500/50 bg-emerald-600 text-white shadow-sm"
+                      : "border-[#c8a97e]/45 bg-white/60 text-[#8a6532] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] hover:bg-white/90 dark:bg-white/[0.08] dark:text-[#ebd4b4] dark:shadow-none dark:hover:bg-white/15"
+                  )}
+                >
+                  {copied ? <Check size={12} /> : <Copy size={12} />}
+                  {copied ? `Copied ${promoCode}` : `Copy ${promoCode}`}
+                </button>
+              )}
+
+              {item.href && (
+                <Link
+                  href={item.href}
+                  onClick={onRead}
+                  className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#966f38] hover:underline dark:text-[#dfc5a4]"
+                >
+                  {getActionLabel(item)}
+                  <ChevronRight size={13} />
+                </Link>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </motion.div>
   );
 }
 
-function OrderActivityCard({
-  item,
-  thumbImage,
-  promoCode,
-  copied,
-  onRead,
-  onDismiss,
-  onCopyCode,
+function NotificationUtilityBar({
+  unreadOnly,
+  unreadCount,
+  onToggleUnread,
+  onMarkAllRead,
+  className,
 }: {
-  item: Notification;
-  thumbImage: string;
-  promoCode: string | null;
-  copied: boolean;
-  onRead: () => void;
-  onDismiss: () => void;
-  onCopyCode: (e: React.MouseEvent, id: string, code: string) => void;
+  unreadOnly: boolean;
+  unreadCount: number;
+  onToggleUnread: () => void;
+  onMarkAllRead: () => void;
+  className?: string;
 }) {
-  const isDelivery = item.type === "delivery";
-  const isSystem = item.type === "system";
-
-  const statusTag = isDelivery
-    ? { label: "LOGISTICS", cls: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" }
-    : isSystem
-      ? { label: "G1ASS NEWS", cls: "bg-sky-500/15 text-sky-600 dark:text-sky-300" }
-      : { label: "ORDER", cls: "bg-[#c8a97e]/20 text-[#966f38] dark:text-[#dfc5a4]" };
-
-  const content = (
-    <div className="flex gap-3 p-3.5">
-      {/* Product/Activity Visual Thumbnail */}
-      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-[var(--g1-border)] bg-black">
-        <Image
-          src={thumbImage}
-          alt={item.title}
-          fill
-          sizes="80px"
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-        {!item.read && (
-          <span className="absolute left-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-[#fa5238] ring-2 ring-black/60" />
-        )}
-      </div>
-
-      {/* Right Info */}
-      <div className="flex min-w-0 flex-1 flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className={cn(
-                "rounded px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider",
-                statusTag.cls
-              )}
-            >
-              {statusTag.label}
-            </span>
-
-            <div className="flex items-center gap-1">
-              <span className="text-[10px] font-medium text-[var(--g1-text-faint)]">
-                {item.timestamp}
-              </span>
-              <button
-                type="button"
-                aria-label={`Dismiss ${item.title}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onDismiss();
-                }}
-                className="rounded-full p-0.5 text-[var(--g1-text-faint)] hover:bg-[var(--g1-badge-bg)] hover:text-[var(--g1-text)]"
-              >
-                <X size={12} />
-              </button>
-            </div>
-          </div>
-
-          <h3 className="mt-1 truncate text-sm font-extrabold text-[var(--g1-text)]">
-            {item.title}
-          </h3>
-
-          <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-[var(--g1-text-subtle)]">
-            {item.description}
-          </p>
-        </div>
-
-        <div className="mt-2 flex items-center justify-between gap-2">
-          {promoCode ? (
-            <button
-              type="button"
-              onClick={(e) => onCopyCode(e, item.id, promoCode)}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider",
-                copied
-                  ? "bg-emerald-600 text-white"
-                  : "bg-[#c8a97e]/20 text-[#966f38] dark:text-[#dfc5a4]"
-              )}
-            >
-              {copied ? <Check size={10} /> : <Copy size={10} />}
-              {copied ? "Copied" : `Code: ${promoCode}`}
-            </button>
-          ) : isDelivery ? (
-            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-              ● Live Courier Tracking
-            </span>
-          ) : (
-            <span className="text-[10px] font-semibold text-[var(--g1-text-faint)]">
-              Verified G1ASS Order
-            </span>
-          )}
-
-          {item.href && (
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[var(--g1-text)] group-hover:text-[#fa5238]">
-              View
-              <ChevronRight size={12} />
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      className={cn(
-        "group overflow-hidden rounded-2xl border bg-[var(--g1-surface)] transition-all hover:shadow-md",
-        !item.read
-          ? "border-[#c8a97e]/45 ring-1 ring-[#c8a97e]/15"
-          : "border-[var(--g1-border)]"
-      )}
-    >
-      {item.href ? (
-        <Link href={item.href} onClick={onRead} className="block">
-          {content}
-        </Link>
-      ) : (
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={onRead}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onRead();
-            }
-          }}
-          className="cursor-pointer"
-        >
-          {content}
-        </div>
-      )}
-    </motion.div>
+    <div className={className}>
+      <button
+        type="button"
+        onClick={onToggleUnread}
+        className={cn(
+          "relative inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-semibold whitespace-nowrap transition-transform active:scale-95 sm:text-xs",
+          unreadOnly
+            ? "ios-liquid-tab-active text-white"
+            : "ios-liquid-glass text-[var(--g1-text)]"
+        )}
+      >
+        <span className="relative z-10 inline-flex items-center gap-1.5">
+          <span
+            className={cn(
+              "h-1.5 w-1.5 rounded-full",
+              unreadOnly
+                ? "bg-[#fa5238] shadow-[0_0_6px_#fa5238]"
+                : "bg-[var(--g1-text-muted)]"
+            )}
+          />
+          Unread only
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={onMarkAllRead}
+        disabled={unreadCount === 0}
+        className={cn(
+          "ios-liquid-glass inline-flex shrink-0 items-center rounded-full px-3.5 py-1.5 text-[11px] font-semibold whitespace-nowrap text-[var(--g1-text)] transition-all sm:text-xs",
+          unreadCount === 0
+            ? "cursor-default opacity-50"
+            : "active:scale-95"
+        )}
+      >
+        <span className="relative z-10 inline-flex items-center gap-1.5">
+          <CheckCheck
+            size={13}
+            className="text-[#966f38] dark:text-[#dfc5a4]"
+          />
+          Mark all read
+        </span>
+      </button>
+    </div>
   );
 }

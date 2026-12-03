@@ -113,6 +113,7 @@ interface NotificationState {
   markAllRead: () => void;
   removeNotification: (id: string) => void;
   clearAll: () => void;
+  restoreDefaults: () => void;
   getUnreadCount: () => number;
 }
 
@@ -158,6 +159,8 @@ export const useNotificationStore = create<NotificationState>()(
         }),
 
       clearAll: () => set({ notifications: [] }),
+
+      restoreDefaults: () => set({ notifications: initialNotifications }),
 
       getUnreadCount: () =>
         get().notifications.filter((n) => !n.read).length,
